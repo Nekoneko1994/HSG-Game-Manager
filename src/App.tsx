@@ -2951,14 +2951,6 @@ function App() {
 
             <p>
               <strong>
-                Food price:
-              </strong>
-              {' '}
-              1,000 FCFA per point
-            </p>
-
-            <p>
-              <strong>
                 Part-time Job:
               </strong>
               {' '}
@@ -3098,11 +3090,6 @@ function App() {
             {game.foodRequirement}
             {' '}
             food points.
-            Each food point is worth
-            {' '}
-            {fmt(
-              FOOD_PRICE
-            )}.
           </p>
 
           <p className="muted">
