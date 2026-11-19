@@ -741,12 +741,11 @@ function rewards(g: Game) {
   const finalPopulation =
     finalBeforeGrowth(g)
 
+  // Conservation bonus requires at least one animal token
+  // remaining in EACH hunting area's bag, not every species.
   const wildlife =
-    Object.values(
-      finalPopulation
-    ).every(
-      n => n > 0
-    )
+    (finalPopulation.blue + finalPopulation.nearRed > 0) &&
+    (finalPopulation.farRed + finalPopulation.hog > 0)
 
   const highest =
     Math.max(
@@ -761,7 +760,7 @@ function rewards(g: Game) {
 
         const participation = 1
 
-        // All populations survive: +1
+        // Both hunting areas retain animals: +1
 
         const wildlifeBonus =
           wildlife ? 1 : 0
@@ -1177,7 +1176,7 @@ async function exportExcel(
       'Total gifts',
       'Ever negative',
       'Final cash (FCFA)',
-      'All populations survived',
+      'Animals remained in both hunting areas',
     ])
 
     const summary =
@@ -1885,8 +1884,8 @@ function GiftPanel({
       <p>
         <strong>
           {summary.wildlife
-            ? 'All four populations survived.'
-            : 'One or more populations became extinct.'}
+            ? 'Animal tokens remained in both hunting areas.'
+            : 'At least one hunting area has no animal tokens remaining.'}
         </strong>
       </p>
 
