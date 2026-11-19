@@ -47,6 +47,9 @@ export default defineConfig({
       },
 
       workbox: {
+        // Keep the app shell available for offline launches and navigation.
+        navigateFallback: base + 'index.html',
+        cleanupOutdatedCaches: true,
         globPatterns: [
           '**/*.{js,css,html,svg,png,ico,json}',
         ],
