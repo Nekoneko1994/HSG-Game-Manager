@@ -226,47 +226,6 @@ const PAM_HIGH_FINE = 100000
 
 
 // ------------------------------------------------------------
-// Dropdown options
-// ------------------------------------------------------------
-
-const TOKEN_OPTIONS = Array.from(
-  { length: 7 },
-  (_, i) => i * 5
-)
-
-const TENS = Array.from(
-  { length: 11 },
-  (_, i) => i * 10
-)
-
-const CASH_OPTIONS = Array.from(
-  { length: 11 },
-  (_, i) => i * 10000
-)
-
-const TRAVEL_OPTIONS = [
-  0,
-  10000,
-  20000,
-  30000,
-  40000,
-  50000,
-]
-
-const ROUND_OPTIONS = Array.from(
-  { length: 10 },
-  (_, i) => (i + 1) * 4
-)
-
-const DRAW_OPTIONS = [
-  1,
-  2,
-  3,
-  4,
-  5,
-]
-
-
 // ============================================================
 // General helpers
 // ============================================================
@@ -2051,60 +2010,16 @@ function App() {
   const [scenario, setScenario] =
     useState<Scenario>('OA')
 
-  const [players, setPlayers] =
-    useState(4)
-
-  const [
-    initialMoney,
-    setInitialMoney,
-  ] = useState(
-    DEFAULT_INITIAL_CASH
-  )
-
-  const [rounds, setRounds] =
-    useState(20)
-
-  const [
-    travelCost,
-    setTravelCost,
-  ] = useState(
-    DEFAULT_TRAVEL_COST
-  )
-
-  const [
-    regenerationRate,
-    setRegenerationRate,
-  ] = useState(
-    DEFAULT_REGENERATION_RATE
-  )
-
-  const [
-    foodRequirement,
-    setFoodRequirement,
-  ] = useState(
-    DEFAULT_FOOD_REQUIREMENT
-  )
-
-  const [
-    drawsPerHunt,
-    setDrawsPerHunt,
-  ] = useState(
-    DEFAULT_DRAWS_PER_HUNT
-  )
-
-  const [
-    initialPop,
-    setInitialPop,
-  ] = useState<Population>({
-    ...DEFAULT_POPULATION,
-  })
-
-  const [
-    failureTokens,
-    setFailureTokens,
-  ] = useState<FailureTokens>({
-    ...DEFAULT_FAILURE,
-  })
+  // Fixed experimental parameters for reproducible field sessions.
+  const players = 4
+  const initialMoney = DEFAULT_INITIAL_CASH
+  const rounds = 20
+  const travelCost = DEFAULT_TRAVEL_COST
+  const regenerationRate = DEFAULT_REGENERATION_RATE
+  const foodRequirement = DEFAULT_FOOD_REQUIREMENT
+  const drawsPerHunt = DEFAULT_DRAWS_PER_HUNT
+  const initialPop = DEFAULT_POPULATION
+  const failureTokens = DEFAULT_FAILURE
 
   const [
     showGraphs,
@@ -2172,43 +2087,8 @@ function App() {
   // ==========================================================
 
   function resetSettings() {
-
     setId('HSG-001')
-
     setScenario('OA')
-
-    setPlayers(4)
-
-    setInitialMoney(
-      DEFAULT_INITIAL_CASH
-    )
-
-    setRounds(20)
-
-    setTravelCost(
-      DEFAULT_TRAVEL_COST
-    )
-
-    setRegenerationRate(
-      DEFAULT_REGENERATION_RATE
-    )
-
-    setFoodRequirement(
-      DEFAULT_FOOD_REQUIREMENT
-    )
-
-    setDrawsPerHunt(
-      DEFAULT_DRAWS_PER_HUNT
-    )
-
-    setInitialPop({
-      ...DEFAULT_POPULATION,
-    })
-
-    setFailureTokens({
-      ...DEFAULT_FAILURE,
-    })
-
     setShowGraphs(false)
   }
 
@@ -2219,58 +2099,7 @@ function App() {
 
   function start() {
 
-    const valid =
-      id.trim().length > 0 &&
-
-      Number.isInteger(
-        players
-      ) &&
-
-      players >= 2 &&
-
-      players <= 10 &&
-
-      CASH_OPTIONS.includes(
-        initialMoney
-      ) &&
-
-      TRAVEL_OPTIONS.includes(
-        travelCost
-      ) &&
-
-      ROUND_OPTIONS.includes(
-        rounds
-      ) &&
-
-      TENS.includes(
-        regenerationRate
-      ) &&
-
-      TENS.includes(
-        foodRequirement
-      ) &&
-
-      DRAW_OPTIONS.includes(
-        drawsPerHunt
-      ) &&
-
-      Object.values(
-        initialPop
-      ).every(
-        n =>
-          TOKEN_OPTIONS.includes(
-            n
-          )
-      ) &&
-
-      Object.values(
-        failureTokens
-      ).every(
-        n =>
-          TOKEN_OPTIONS.includes(
-            n
-          )
-      )
+    const valid = id.trim().length > 0
 
     if (!valid) {
 
@@ -2945,62 +2774,6 @@ function App() {
   // Dropdown helper
   // ==========================================================
 
-  const select = (
-    id: string,
-
-    label: string,
-
-    value: number,
-
-    change:
-      (n: number) => void,
-
-    values: number[],
-
-    suffix = ''
-  ) => (
-    <>
-
-      <label htmlFor={id}>
-        {label}
-      </label>
-
-      <select
-        id={id}
-
-        value={value}
-
-        onChange={
-          event =>
-            change(
-              Number(
-                event.target.value
-              )
-            )
-        }
-      >
-
-        {values.map(
-          n => (
-            <option
-              key={n}
-
-              value={n}
-            >
-              {n.toLocaleString(
-                'en-US'
-              )}
-              {suffix}
-            </option>
-          )
-        )}
-
-      </select>
-
-    </>
-  )
-
-
   // ==========================================================
   // NEW GAME SCREEN
   // ==========================================================
@@ -3123,291 +2896,26 @@ function App() {
           )}
 
 
-          {/* Number of players */}
-
-          <label htmlFor="players">
-            Number of players
-          </label>
-
-          <input
-            id="players"
-
-            type="number"
-
-            min="2"
-
-            max="10"
-
-            value={players}
-
-            onChange={
-              event =>
-                setPlayers(
-                  Number(
-                    event.target.value
-                  )
-                )
-            }
-          />
-
-
-          {/* Initial cash */}
-
-          {select(
-            'cash',
-
-            'Initial cash (FCFA)',
-
-            initialMoney,
-
-            setInitialMoney,
-
-            CASH_OPTIONS,
-
-            ' FCFA'
-          )}
-
-
-          {/* Distant hunting cost */}
-
-          {select(
-            'travel',
-
-            'Distant hunting cost (FCFA)',
-
-            travelCost,
-
-            setTravelCost,
-
-            TRAVEL_OPTIONS,
-
-            ' FCFA'
-          )}
-
-
-          {/* Rounds */}
-
-          {select(
-            'rounds',
-
-            'Number of rounds',
-
-            rounds,
-
-            setRounds,
-
-            ROUND_OPTIONS,
-
-            ' rounds'
-          )}
-
-
-          <h3>
-            Game Rules
-          </h3>
-
-
-          {/* Regeneration */}
-
-          {select(
-            'regen',
-
-            'Annual regeneration',
-
-            regenerationRate,
-
-            setRegenerationRate,
-
-            TENS,
-
-            '% (rounded down)'
-          )}
-
-
-          {/* Food requirement */}
-
-          {select(
-            'food',
-
-            'Food requirement (points/player/year)',
-
-            foodRequirement,
-
-            setFoodRequirement,
-
-            TENS,
-
-            ' points'
-          )}
-
-
-          {/* Draws per hunt */}
-
-          {select(
-            'draws',
-
-            'Draws per hunt',
-
-            drawsPerHunt,
-
-            setDrawsPerHunt,
-
-            DRAW_OPTIONS,
-
-            ' draws'
-          )}
-
-
-          <h3>
-            Initial Wildlife Populations
-            &amp; Failure Tokens
-          </h3>
-
-          <p className="muted">
-            Select the initial number
-            of each token type.
-          </p>
-
-
-          {/* Nearby area */}
-
-          <h4>
-            Nearby Area
-          </h4>
-
-          {select(
-            'blue',
-
-            'Blue duiker',
-
-            initialPop.blue,
-
-            n =>
-              setInitialPop(
-                p => ({
-                  ...p,
-
-                  blue: n,
-                })
-              ),
-
-            TOKEN_OPTIONS,
-
-            ' tokens'
-          )}
-
-          {select(
-            'nearred',
-
-            'Red duiker',
-
-            initialPop.nearRed,
-
-            n =>
-              setInitialPop(
-                p => ({
-                  ...p,
-
-                  nearRed: n,
-                })
-              ),
-
-            TOKEN_OPTIONS,
-
-            ' tokens'
-          )}
-
-          {select(
-            'nearfail',
-
-            'Failure tokens',
-
-            failureTokens.nearby,
-
-            n =>
-              setFailureTokens(
-                p => ({
-                  ...p,
-
-                  nearby: n,
-                })
-              ),
-
-            TOKEN_OPTIONS,
-
-            ' tokens'
-          )}
-
-
-          {/* Distant area */}
-
-          <h4>
-            Distant Area
-          </h4>
-
-          {select(
-            'farred',
-
-            'Red duiker',
-
-            initialPop.farRed,
-
-            n =>
-              setInitialPop(
-                p => ({
-                  ...p,
-
-                  farRed: n,
-                })
-              ),
-
-            TOKEN_OPTIONS,
-
-            ' tokens'
-          )}
-
-          {select(
-            'hog',
-
-            'Red river hog',
-
-            initialPop.hog,
-
-            n =>
-              setInitialPop(
-                p => ({
-                  ...p,
-
-                  hog: n,
-                })
-              ),
-
-            TOKEN_OPTIONS,
-
-            ' tokens'
-          )}
-
-          {select(
-            'farfail',
-
-            'Failure tokens',
-
-            failureTokens.distant,
-
-            n =>
-              setFailureTokens(
-                p => ({
-                  ...p,
-
-                  distant: n,
-                })
-              ),
-
-            TOKEN_OPTIONS,
-
-            ' tokens'
-          )}
-
+          {/* Locked experimental parameters */}
+          <h3>Fixed Experimental Settings</h3>
+          <p className="muted">These values are locked for all new games.</p>
+          <div className="settings">
+            <p><strong>Number of players:</strong> {players}</p>
+            <p><strong>Initial cash:</strong> {fmt(initialMoney)}</p>
+            <p><strong>Number of rounds:</strong> {rounds} (4 rounds × 5 years)</p>
+            <p><strong>Distant hunting cost:</strong> {fmt(travelCost)}</p>
+            <p><strong>Annual regeneration:</strong> {regenerationRate}% (rounded down)</p>
+            <p><strong>Food requirement:</strong> {foodRequirement} points/player/year</p>
+            <p><strong>Draws per hunt:</strong> {drawsPerHunt}</p>
+            <h4>Nearby Area — Initial Tokens</h4>
+            <p>Blue duiker: {initialPop.blue}</p>
+            <p>Red duiker: {initialPop.nearRed}</p>
+            <p>Failure tokens: {failureTokens.nearby}</p>
+            <h4>Distant Area — Initial Tokens</h4>
+            <p>Red duiker: {initialPop.farRed}</p>
+            <p>Red river hog: {initialPop.hog}</p>
+            <p>Failure tokens: {failureTokens.distant}</p>
+          </div>
 
           {/* Economic rules */}
 
