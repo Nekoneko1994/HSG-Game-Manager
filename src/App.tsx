@@ -3115,7 +3115,7 @@ function App() {
         {homeScreen === 'home' && (
           <section className="card">
             <button className="primary-button" onClick={() => navigateHome('new')}>New Game</button>
-            <button className="secondary-button" onClick={() => navigateHome('history')}>Completed Games ({archive.length})</button>
+            <button className="primary-button" onClick={() => navigateHome('history')}>Completed Games ({archive.length})</button>
             {archiveError && <p role="alert">{archiveError}</p>}
           </section>
         )}
