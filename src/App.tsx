@@ -36,7 +36,8 @@ import './App.css'
 //
 // Negative cash is allowed.
 // No bank loans.
-// Negative cash incurs a one-time gift penalty.
+// A negative final balance incurs a one-lighter penalty.
+// Each participant receives 1,000 FCFA as a participation payment.
 //
 // WILDLIFE RULES
 //
@@ -126,6 +127,7 @@ type FinancialRecord = {
 
 type Game = {
   gameId: string
+  sessionDate: string
 
   scenario: Scenario
 
@@ -724,6 +726,19 @@ function finalBeforeGrowth(
 
 
 // ============================================================
+// Session date helper
+// ============================================================
+
+function todayISODate() {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+
+// ============================================================
 // Gift rewards
 // ============================================================
 
@@ -735,7 +750,7 @@ function rewards(g: Game) {
     g.financialHistory
   )
 
-  const negative =
+  const everNegative =
     reconstructed.everNegative
 
   const finalPopulation =
@@ -756,19 +771,17 @@ function rewards(g: Game) {
     g.cash.map(
       (cash, i) => {
 
-        // Participation: +1
+        // Participation payment: 1,000 FCFA (not a lighter).
+        const participationPayment = 1000
 
-        const participation = 1
-
-        // Both hunting areas retain animals: +1
-
+        // Both hunting areas retain animals: +1 lighter.
         const wildlifeBonus =
           wildlife ? 1 : 0
 
-        // Ever negative: -1
-
+        // Final debt only: -1 lighter if cash is below zero at game end.
+        const finalDebt = cash < 0
         const negativePenalty =
-          negative[i] ? -1 : 0
+          finalDebt ? -1 : 0
 
         // Highest final cash: +1
         // All tied players receive the bonus.
@@ -777,18 +790,14 @@ function rewards(g: Game) {
           cash === highest ? 1 : 0
 
         const total =
-          Math.max(
-            0,
-            participation +
-            wildlifeBonus +
-            negativePenalty +
-            highestBonus
-          )
+          wildlifeBonus +
+          negativePenalty +
+          highestBonus
 
         return {
           player: i + 1,
 
-          participation,
+          participationPayment,
 
           wildlifeBonus,
 
@@ -797,7 +806,9 @@ function rewards(g: Game) {
           highestBonus,
 
           everNegative:
-            negative[i],
+            everNegative[i],
+
+          finalDebt,
 
           finalCash:
             cash,
@@ -850,6 +861,7 @@ async function exportExcel(
 
     decisions.addRow([
       'Game ID',
+      'Session date',
       'Scenario',
       'Round',
       'Year',
@@ -871,6 +883,8 @@ async function exportExcel(
 
             decisions.addRow([
               g.gameId,
+
+              g.sessionDate,
 
               g.scenario,
 
@@ -918,6 +932,7 @@ async function exportExcel(
 
     finances.addRow([
       'Game ID',
+      'Session date',
       'Year',
       'Player',
       'Food points',
@@ -932,6 +947,8 @@ async function exportExcel(
 
         finances.addRow([
           g.gameId,
+
+          g.sessionDate,
 
           record.year,
 
@@ -962,6 +979,7 @@ async function exportExcel(
 
     populations.addRow([
       'Game ID',
+      'Session date',
       'Beginning of year',
       'Nearby blue duiker',
       'Nearby red duiker',
@@ -974,6 +992,8 @@ async function exportExcel(
 
         populations.addRow([
           g.gameId,
+
+          g.sessionDate,
 
           record.year,
 
@@ -1014,6 +1034,11 @@ async function exportExcel(
       [
         'Game ID',
         g.gameId,
+      ],
+
+      [
+        'Session date',
+        g.sessionDate,
       ],
 
       [
@@ -1140,8 +1165,23 @@ async function exportExcel(
       ],
 
       [
-        'Gift penalty',
-        'Minus one if cash was negative at least once',
+        'Participation payment (FCFA)',
+        1000,
+      ],
+
+      [
+        'Wildlife survival bonus (lighters)',
+        'Plus one for all players if both hunting areas retain at least one animal',
+      ],
+
+      [
+        'Winner bonus (lighters)',
+        'Plus one for player(s) with the highest final cash; ties receive the bonus',
+      ],
+
+      [
+        'Final debt penalty (lighters)',
+        'Minus one if final cash is below zero at game end',
       ],
 
       [
@@ -1168,15 +1208,17 @@ async function exportExcel(
 
     gifts.addRow([
       'Game ID',
+      'Session date',
       'Player',
-      'Participation',
-      'Wildlife survival bonus',
-      'Negative balance penalty',
-      'Highest cash bonus',
-      'Total gifts',
-      'Ever negative',
+      'Participation payment (FCFA)',
+      'Wildlife survival bonus (lighters)',
+      'Final debt penalty (lighters)',
+      'Winner bonus (lighters)',
+      'Net lighters',
+      'Ever negative during game',
       'Final cash (FCFA)',
       'Animals remained in both hunting areas',
+      'Debt at game end',
     ])
 
     const summary =
@@ -1188,9 +1230,11 @@ async function exportExcel(
         gifts.addRow([
           g.gameId,
 
+          g.sessionDate,
+
           row.player,
 
-          row.participation,
+          row.participationPayment,
 
           row.wildlifeBonus,
 
@@ -1205,6 +1249,8 @@ async function exportExcel(
           row.finalCash,
 
           summary.wildlife,
+
+          row.finalDebt,
         ])
       }
     )
@@ -1229,8 +1275,13 @@ async function exportExcel(
     )
 
     gifts.addRow([
-      'Total gifts required',
+      'Total net lighters (all players)',
       summary.total,
+    ])
+
+    gifts.addRow([
+      'Total participation payments (FCFA)',
+      g.players * 1000,
     ])
 
 
@@ -1891,10 +1942,10 @@ function GiftPanel({
 
       <p className="muted">
         Wildlife is evaluated before
-        final regeneration.
-        Negative cash incurs a
-        one-time penalty, even
-        if subsequently recovered.
+        final regeneration. Each player
+        receives 1,000 FCFA for participation.
+        A one-lighter debt penalty applies
+        only if final cash is below zero.
       </p>
 
       <PopulationTable
@@ -1918,7 +1969,7 @@ function GiftPanel({
               </th>
 
               <th>
-                Participation
+                Participation payment
               </th>
 
               <th>
@@ -1926,11 +1977,11 @@ function GiftPanel({
               </th>
 
               <th>
-                Negative Cash
+                Final debt
               </th>
 
               <th>
-                Highest Cash
+                Winner
               </th>
 
               <th>
@@ -1953,7 +2004,7 @@ function GiftPanel({
                   </td>
 
                   <td>
-                    +{row.participation}
+                    {fmt(row.participationPayment)} FCFA
                   </td>
 
                   <td>
@@ -1983,10 +2034,16 @@ function GiftPanel({
       </div>
 
       <h3>
-        Total Gifts Required:
+        Total Net Lighters:
         {' '}
         {summary.total}
       </h3>
+
+      <p className="muted">
+        Total participation payments:
+        {' '}
+        {fmt(game.players * 1000)} FCFA
+      </p>
 
     </section>
   )
@@ -2008,6 +2065,9 @@ function App() {
 
   const [scenario, setScenario] =
     useState<Scenario>('OA')
+
+  const [sessionDate, setSessionDate] =
+    useState(todayISODate)
 
   // Fixed experimental parameters for reproducible field sessions.
   const players = 4
@@ -2088,6 +2148,7 @@ function App() {
   function resetSettings() {
     setId('HSG-001')
     setScenario('OA')
+    setSessionDate(todayISODate())
     setShowGraphs(false)
   }
 
@@ -2112,6 +2173,8 @@ function App() {
     setGame({
 
       gameId: id.trim(),
+
+      sessionDate,
 
       scenario,
 
@@ -2818,6 +2881,18 @@ function App() {
 
 
           {/* Scenario selection */}
+
+          <label htmlFor="session-date">
+            Session date
+          </label>
+
+          <input
+            id="session-date"
+            type="date"
+            value={sessionDate}
+            onChange={event => setSessionDate(event.target.value)}
+            required
+          />
 
           <label htmlFor="scenario">
             Scenario
