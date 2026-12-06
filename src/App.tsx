@@ -2080,7 +2080,7 @@ function GiftPanel({
 // Main application
 // ============================================================
 
-function CompletedGameView({ game, onBack, archiveError = '' }: { game: Game; onBack: () => void; archiveError?: string }) {
+function CompletedGameView({ game, onBack, archiveError = '', backLabel = 'Return to Home' }: { game: Game; onBack: () => void; archiveError?: string; backLabel?: string }) {
     const negatives =
       replay(
         game,
@@ -2094,6 +2094,7 @@ function CompletedGameView({ game, onBack, archiveError = '' }: { game: Game; on
       <main className="app">
 
         <header className="header"><h1>HSG Game Manager</h1><p>{game.gameId} — {scenarioLabel(game.scenario)} — {game.sessionDate || 'Date unknown'}</p></header>
+        <section className="card"><button className="secondary-button" onClick={onBack}>{backLabel}</button></section>
 
         <section className="card">
 
@@ -2237,7 +2238,7 @@ function CompletedGameView({ game, onBack, archiveError = '' }: { game: Game; on
 
             onClick={onBack}
           >
-            Return to Home
+            {backLabel}
           </button>
 
         </section>
@@ -2308,6 +2309,7 @@ function App() {
     try { return readArchive() } catch { return [] }
   })
   const [viewKey, setViewKey] = useState<string | null>(null)
+  const [homeScreen, setHomeScreen] = useState<'home' | 'new' | 'history'>('home')
   const [archiveError, setArchiveError] = useState('')
 
   useEffect(() => {
@@ -2376,6 +2378,8 @@ function App() {
     setId('HSG-001')
     setScenario('OA')
     setShowGraphs(false)
+    setHomeScreen('home')
+    setViewKey(null)
   }
 
 
@@ -3084,10 +3088,15 @@ function App() {
 
   const viewed = archive.find(entry => entry.key === viewKey)
   if (!game && viewed) {
-    return <CompletedGameView game={viewed.game} onBack={() => setViewKey(null)} />
+    return <CompletedGameView game={viewed.game} backLabel="Back to Completed Games" onBack={() => { setViewKey(null); setHomeScreen('history'); window.scrollTo(0, 0) }} />
   }
 
   if (!game) {
+    const navigateHome = (screen: 'home' | 'new' | 'history') => {
+      setHomeScreen(screen)
+      setViewKey(null)
+      window.scrollTo(0, 0)
+    }
     return (
       <main className="app">
 
@@ -3103,7 +3112,17 @@ function App() {
 
         </header>
 
+        {homeScreen === 'home' && (
+          <section className="card">
+            <button className="primary-button" onClick={() => navigateHome('new')}>New Game</button>
+            <button className="secondary-button" onClick={() => navigateHome('history')}>Completed Games ({archive.length})</button>
+            {archiveError && <p role="alert">{archiveError}</p>}
+          </section>
+        )}
+
+        {homeScreen === 'history' && (
         <section className="card">
+          <button className="secondary-button" onClick={() => navigateHome('home')}>Back to Home</button>
           <h2>Completed Games ({archive.length})</h2>
           <p className="muted">Saved on this device. View or export completed games without editing them.</p>
           {archiveError && <p role="alert">{archiveError}</p>}
@@ -3112,13 +3131,16 @@ function App() {
             <div className="player-card" key={entry.key}>
               <h3>{entry.game.gameId}</h3>
               <p>{entry.game.sessionDate || 'Date unknown'} — {scenarioLabel(entry.game.scenario)}</p>
-              <button className="primary-button" onClick={() => setViewKey(entry.key)}>View Game</button>
+              <button className="primary-button" onClick={() => { setViewKey(entry.key); window.scrollTo(0, 0) }}>View Game</button>
               <button className="secondary-button" onClick={() => deleteArchived(entry)}>Delete Saved Game</button>
             </div>
           ))}
         </section>
+        )}
 
+        {homeScreen === 'new' && (
         <section className="card">
+          <button className="secondary-button" onClick={() => navigateHome('home')}>Back to Home</button>
 
           <h2>
             New Game
@@ -3314,6 +3336,7 @@ function App() {
           </button>
 
         </section>
+        )}
       </main>
     )
   }
