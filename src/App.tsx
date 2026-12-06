@@ -128,6 +128,7 @@ type FinancialRecord = {
 type Game = {
   gameId: string
   sessionDate: string
+  archiveId?: string
 
   scenario: Scenario
 
@@ -169,6 +170,31 @@ type Game = {
 // because they use different economic rules.
 
 const STORAGE = 'hsg-game-manager-v6'
+const ARCHIVE_STORAGE = 'hsg-game-manager-completed-v1'
+
+type ArchivedGame = { key: string; game: Game }
+
+function readArchive(): ArchivedGame[] {
+  const raw = localStorage.getItem(ARCHIVE_STORAGE)
+  if (!raw) return []
+  const parsed: unknown = JSON.parse(raw)
+  if (!Array.isArray(parsed)) throw new Error('Invalid saved game history')
+  return parsed as ArchivedGame[]
+}
+
+function archiveKey(game: Game) {
+  return game.archiveId || JSON.stringify([game.gameId, game.sessionDate || '', game.scenario, game.records, game.financialHistory])
+}
+
+function saveCompletedGame(game: Game): ArchivedGame[] {
+  if (game.stage !== 'finished') throw new Error('Game is not complete')
+  const existing = readArchive()
+  const key = archiveKey(game)
+  if (existing.some(entry => entry.key === key)) return existing
+  const updated = [{ key, game }, ...existing]
+  localStorage.setItem(ARCHIVE_STORAGE, JSON.stringify(updated))
+  return updated
+}
 
 
 // ------------------------------------------------------------
@@ -2054,6 +2080,172 @@ function GiftPanel({
 // Main application
 // ============================================================
 
+function CompletedGameView({ game, onBack, archiveError = '' }: { game: Game; onBack: () => void; archiveError?: string }) {
+    const negatives =
+      replay(
+        game,
+
+        game.records,
+
+        game.financialHistory
+      ).everNegative
+
+    return (
+      <main className="app">
+
+        <header className="header"><h1>HSG Game Manager</h1><p>{game.gameId} — {scenarioLabel(game.scenario)} — {game.sessionDate || 'Date unknown'}</p></header>
+
+        <section className="card">
+
+          <h2>
+            Game Completed
+          </h2>
+
+          <p className="muted">Completed record — read only.</p>
+          {archiveError && <p role="alert">{archiveError}</p>}
+
+          <Monitoring history={game.history} years={game.rounds / 4} />
+
+          <h3>
+            Final Finances
+          </h3>
+
+          <div className="table-container">
+
+            <table className="population-table">
+
+              <thead>
+                <tr>
+                  <th>
+                    Player
+                  </th>
+
+                  <th>
+                    Final cash
+                  </th>
+
+                  <th>
+                    Ever negative?
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                {game.cash.map(
+                  (balance, i) => (
+                    <tr key={i}>
+
+                      <td>
+                        Player
+                        {' '}
+                        {i + 1}
+                      </td>
+
+                      <td>
+                        {fmt(
+                          balance
+                        )}
+                      </td>
+
+                      <td>
+                        {negatives[i]
+                          ? 'Yes'
+                          : 'No'}
+                      </td>
+
+                    </tr>
+                  )
+                )}
+
+              </tbody>
+            </table>
+
+          </div>
+
+        </section>
+
+
+        <GiftPanel
+          game={game}
+        />
+
+
+        <section className="card">
+
+          <h2>
+            Round History
+          </h2>
+
+          {game.records.map(
+            record => (
+              <div
+                className="player-card"
+
+                key={
+                  record.round
+                }
+              >
+
+                <h4>
+                  Round
+                  {' '}
+                  {record.round}
+                </h4>
+
+                {record.actions.map(
+                  (action, i) => (
+                    <p key={i}>
+
+                      Player
+                      {' '}
+                      {i + 1}:
+                      {' '}
+                      {choiceLabel(
+                        action.choice
+                      )}
+
+                      {action.arrested
+                        ? ' — Arrested'
+                        : (
+                          ` — Blue: ${action.blue}, ` +
+                          `Red: ${action.red}, ` +
+                          `Hog: ${action.hog}`
+                        )}
+
+                    </p>
+                  )
+                )}
+
+              </div>
+            )
+          )}
+
+
+        </section>
+
+
+        <ExportPanel
+          game={game}
+        />
+
+
+        <section className="card">
+
+          <button
+            className="secondary-button"
+
+            onClick={onBack}
+          >
+            Return to Home
+          </button>
+
+        </section>
+
+      </main>
+    )
+}
+
 function App() {
 
   // ==========================================================
@@ -2111,6 +2303,44 @@ function App() {
       }
     })
 
+
+  const [archive, setArchive] = useState<ArchivedGame[]>(() => {
+    try { return readArchive() } catch { return [] }
+  })
+  const [viewKey, setViewKey] = useState<string | null>(null)
+  const [archiveError, setArchiveError] = useState('')
+
+  useEffect(() => {
+    try { setArchive(readArchive()) }
+    catch { setArchiveError('Saved history cannot be read. Do not clear browser data.') }
+  }, [])
+
+  function archiveFinished(g: Game) {
+    try {
+      setArchive(saveCompletedGame(g))
+      setArchiveError('')
+      return true
+    } catch {
+      setArchiveError('Could not save completed game. Export Excel before leaving and try again.')
+      return false
+    }
+  }
+
+  // Recover a completed game left on the device by an older version.
+  useEffect(() => {
+    if (game?.stage === 'finished') archiveFinished(game)
+  }, [game])
+
+  function deleteArchived(entry: ArchivedGame) {
+    if (!window.confirm(`Permanently delete ${entry.game.gameId} (${entry.game.sessionDate || 'date unknown'}) from this device? Exported Excel files are not affected.`)) return
+    try {
+      const updated = readArchive().filter(item => item.key !== entry.key)
+      localStorage.setItem(ARCHIVE_STORAGE, JSON.stringify(updated))
+      setArchive(updated)
+      setViewKey(null)
+      setArchiveError('')
+    } catch { setArchiveError('Could not delete saved game.') }
+  }
 
   // ==========================================================
   // Autosave
@@ -2171,6 +2401,7 @@ function App() {
       gameId: id.trim(),
 
       sessionDate: todayISODate(),
+      archiveId: typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
 
       scenario,
 
@@ -2641,7 +2872,7 @@ function App() {
       game.round ===
       game.rounds
 
-    setGame({
+    const nextGame: Game = {
 
       ...game,
 
@@ -2670,7 +2901,12 @@ function App() {
         blanks(
           game.players
         ),
-    })
+    }
+
+    if (finished && !archiveFinished(nextGame)) {
+      window.alert('Could not save to game history. The completed game remains available for Excel export. Do not clear browser data.')
+    }
+    setGame(nextGame)
 
     window.scrollTo(
       0,
@@ -2814,6 +3050,16 @@ function App() {
 
   function reset() {
 
+    if (game?.stage === 'finished') {
+      if (!archiveFinished(game)) {
+        window.alert('Game history could not be saved. Export Excel before leaving. The game has not been deleted.')
+        return
+      }
+      resetSettings()
+      setGame(null)
+      return
+    }
+
     if (
       !window.confirm(
         'Delete this game? All recorded data will be lost.'
@@ -2836,6 +3082,11 @@ function App() {
   // NEW GAME SCREEN
   // ==========================================================
 
+  const viewed = archive.find(entry => entry.key === viewKey)
+  if (!game && viewed) {
+    return <CompletedGameView game={viewed.game} onBack={() => setViewKey(null)} />
+  }
+
   if (!game) {
     return (
       <main className="app">
@@ -2851,6 +3102,21 @@ function App() {
           </p>
 
         </header>
+
+        <section className="card">
+          <h2>Completed Games ({archive.length})</h2>
+          <p className="muted">Saved on this device. View or export completed games without editing them.</p>
+          {archiveError && <p role="alert">{archiveError}</p>}
+          {archive.length === 0 && <p>No completed games saved yet.</p>}
+          {archive.map(entry => (
+            <div className="player-card" key={entry.key}>
+              <h3>{entry.game.gameId}</h3>
+              <p>{entry.game.sessionDate || 'Date unknown'} — {scenarioLabel(entry.game.scenario)}</p>
+              <button className="primary-button" onClick={() => setViewKey(entry.key)}>View Game</button>
+              <button className="secondary-button" onClick={() => deleteArchived(entry)}>Delete Saved Game</button>
+            </div>
+          ))}
+        </section>
 
         <section className="card">
 
@@ -3377,185 +3643,9 @@ function App() {
   // FINISHED GAME SCREEN
   // ==========================================================
 
-  if (
-    game.stage === 'finished'
-  ) {
-
-    const negatives =
-      replay(
-        game,
-
-        game.records,
-
-        game.financialHistory
-      ).everNegative
-
-    return (
-      <main className="app">
-
-        {header}
-
-        <section className="card">
-
-          <h2>
-            Game Completed
-          </h2>
-
-          {failureInfo}
-
-          {monitor(
-            game.history
-          )}
-
-          <h3>
-            Final Finances
-          </h3>
-
-          <div className="table-container">
-
-            <table className="population-table">
-
-              <thead>
-                <tr>
-                  <th>
-                    Player
-                  </th>
-
-                  <th>
-                    Final cash
-                  </th>
-
-                  <th>
-                    Ever negative?
-                  </th>
-                </tr>
-              </thead>
-
-              <tbody>
-
-                {game.cash.map(
-                  (balance, i) => (
-                    <tr key={i}>
-
-                      <td>
-                        Player
-                        {' '}
-                        {i + 1}
-                      </td>
-
-                      <td>
-                        {fmt(
-                          balance
-                        )}
-                      </td>
-
-                      <td>
-                        {negatives[i]
-                          ? 'Yes'
-                          : 'No'}
-                      </td>
-
-                    </tr>
-                  )
-                )}
-
-              </tbody>
-            </table>
-
-          </div>
-
-        </section>
-
-
-        <GiftPanel
-          game={game}
-        />
-
-
-        <section className="card">
-
-          <h2>
-            Round History
-          </h2>
-
-          {game.records.map(
-            record => (
-              <div
-                className="player-card"
-
-                key={
-                  record.round
-                }
-              >
-
-                <h4>
-                  Round
-                  {' '}
-                  {record.round}
-                </h4>
-
-                {record.actions.map(
-                  (action, i) => (
-                    <p key={i}>
-
-                      Player
-                      {' '}
-                      {i + 1}:
-                      {' '}
-                      {choiceLabel(
-                        action.choice
-                      )}
-
-                      {action.arrested
-                        ? ' — Arrested'
-                        : (
-                          ` — Blue: ${action.blue}, ` +
-                          `Red: ${action.red}, ` +
-                          `Hog: ${action.hog}`
-                        )}
-
-                    </p>
-                  )
-                )}
-
-              </div>
-            )
-          )}
-
-          <button
-            className="secondary-button"
-
-            onClick={
-              previousRound
-            }
-          >
-            Edit Last Round
-          </button>
-
-        </section>
-
-
-        <ExportPanel
-          game={game}
-        />
-
-
-        <section className="card">
-
-          <button
-            className="secondary-button"
-
-            onClick={reset}
-          >
-            New Game
-          </button>
-
-        </section>
-
-      </main>
-    )
+  if (game.stage === 'finished') {
+    return <CompletedGameView game={game} onBack={reset} archiveError={archiveError} />
   }
-
 
   // ==========================================================
   // ROUND INPUT SCREEN
