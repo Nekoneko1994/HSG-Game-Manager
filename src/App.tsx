@@ -1985,7 +1985,7 @@ function GiftPanel({
               </th>
 
               <th>
-                Total Gifts
+                Net Lighters
               </th>
             </tr>
           </thead>
@@ -2159,7 +2159,7 @@ function App() {
 
   function start() {
 
-    const valid = id.trim().length > 0
+    const valid = id.trim().length > 0 && sessionDate.trim().length > 0
 
     if (!valid) {
 
