@@ -2066,9 +2066,6 @@ function App() {
   const [scenario, setScenario] =
     useState<Scenario>('OA')
 
-  const [sessionDate, setSessionDate] =
-    useState(todayISODate)
-
   // Fixed experimental parameters for reproducible field sessions.
   const players = 4
   const initialMoney = DEFAULT_INITIAL_CASH
@@ -2148,7 +2145,6 @@ function App() {
   function resetSettings() {
     setId('HSG-001')
     setScenario('OA')
-    setSessionDate(todayISODate())
     setShowGraphs(false)
   }
 
@@ -2159,7 +2155,7 @@ function App() {
 
   function start() {
 
-    const valid = id.trim().length > 0 && sessionDate.trim().length > 0
+    const valid = id.trim().length > 0
 
     if (!valid) {
 
@@ -2174,7 +2170,7 @@ function App() {
 
       gameId: id.trim(),
 
-      sessionDate,
+      sessionDate: todayISODate(),
 
       scenario,
 
@@ -2881,18 +2877,6 @@ function App() {
 
 
           {/* Scenario selection */}
-
-          <label htmlFor="session-date">
-            Session date
-          </label>
-
-          <input
-            id="session-date"
-            type="date"
-            value={sessionDate}
-            onChange={event => setSessionDate(event.target.value)}
-            required
-          />
 
           <label htmlFor="scenario">
             Scenario
