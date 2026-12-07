@@ -201,7 +201,7 @@ function saveCompletedGame(game: Game): ArchivedGame[] {
 // Default wildlife populations
 // ------------------------------------------------------------
 
-const MAX_POPULATION_PER_STOCK = 30
+const MAX_POPULATION_PER_STOCK = 40
 
 const DEFAULT_POPULATION: Population = {
   blue: 20,
@@ -3256,7 +3256,7 @@ function App() {
             <p><strong>Initial cash:</strong> {fmt(initialMoney)}</p>
             <p><strong>Number of rounds:</strong> {rounds} (4 rounds × 5 years)</p>
             <p><strong>Distant hunting cost:</strong> {fmt(travelCost)}</p>
-            <p><strong>Annual regeneration:</strong> {regenerationRate}% (rounded down; maximum 30 animals per stock)</p>
+            <p><strong>Annual regeneration:</strong> {regenerationRate}% (rounded down; maximum {MAX_POPULATION_PER_STOCK} animals per stock)</p>
             <p><strong>Food requirement:</strong> {foodRequirement} points/player/year</p>
             <p><strong>Draws per hunt:</strong> {drawsPerHunt}</p>
             <h4>Nearby Area — Initial Tokens</h4>
