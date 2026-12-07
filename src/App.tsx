@@ -201,6 +201,8 @@ function saveCompletedGame(game: Game): ArchivedGame[] {
 // Default wildlife populations
 // ------------------------------------------------------------
 
+const MAX_POPULATION_PER_STOCK = 30
+
 const DEFAULT_POPULATION: Population = {
   blue: 20,
   nearRed: 10,
@@ -492,21 +494,25 @@ function growth(
   const r = rate / 100
 
   return {
-    blue: Math.floor(
-      population.blue * r
-    ),
+    blue: Math.max(0, Math.min(
+      MAX_POPULATION_PER_STOCK - population.blue,
+      Math.floor(population.blue * r)
+    )),
 
-    nearRed: Math.floor(
-      population.nearRed * r
-    ),
+    nearRed: Math.max(0, Math.min(
+      MAX_POPULATION_PER_STOCK - population.nearRed,
+      Math.floor(population.nearRed * r)
+    )),
 
-    farRed: Math.floor(
-      population.farRed * r
-    ),
+    farRed: Math.max(0, Math.min(
+      MAX_POPULATION_PER_STOCK - population.farRed,
+      Math.floor(population.farRed * r)
+    )),
 
-    hog: Math.floor(
-      population.hog * r
-    ),
+    hog: Math.max(0, Math.min(
+      MAX_POPULATION_PER_STOCK - population.hog,
+      Math.floor(population.hog * r)
+    )),
   }
 }
 
@@ -520,13 +526,13 @@ function addPopulations(
   b: Population
 ): Population {
   return {
-    blue: a.blue + b.blue,
+    blue: Math.min(MAX_POPULATION_PER_STOCK, a.blue + b.blue),
 
-    nearRed: a.nearRed + b.nearRed,
+    nearRed: Math.min(MAX_POPULATION_PER_STOCK, a.nearRed + b.nearRed),
 
-    farRed: a.farRed + b.farRed,
+    farRed: Math.min(MAX_POPULATION_PER_STOCK, a.farRed + b.farRed),
 
-    hog: a.hog + b.hog,
+    hog: Math.min(MAX_POPULATION_PER_STOCK, a.hog + b.hog),
   }
 }
 
@@ -3250,7 +3256,7 @@ function App() {
             <p><strong>Initial cash:</strong> {fmt(initialMoney)}</p>
             <p><strong>Number of rounds:</strong> {rounds} (4 rounds × 5 years)</p>
             <p><strong>Distant hunting cost:</strong> {fmt(travelCost)}</p>
-            <p><strong>Annual regeneration:</strong> {regenerationRate}% (rounded down)</p>
+            <p><strong>Annual regeneration:</strong> {regenerationRate}% (rounded down; maximum 30 animals per stock)</p>
             <p><strong>Food requirement:</strong> {foodRequirement} points/player/year</p>
             <p><strong>Draws per hunt:</strong> {drawsPerHunt}</p>
             <h4>Nearby Area — Initial Tokens</h4>
