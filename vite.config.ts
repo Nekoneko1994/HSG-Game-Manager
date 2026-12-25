@@ -11,7 +11,10 @@ export default defineConfig({
     react(),
 
     VitePWA({
-      registerType: 'autoUpdate',
+      // An installed version must remain usable while an update is downloading.
+      // The new worker activates only after all old app windows have closed.
+      registerType: 'prompt',
+      injectRegister: false,
 
       includeAssets: [
         'favicon.svg',
@@ -49,9 +52,13 @@ export default defineConfig({
       workbox: {
         // Keep the app shell available for offline launches and navigation.
         navigateFallback: base + 'index.html',
+        // Never force a newly downloaded worker onto an in-progress game.
+        skipWaiting: false,
+        clientsClaim: true,
+        // Workbox removes obsolete precache entries only after activation.
         cleanupOutdatedCaches: true,
         globPatterns: [
-          '**/*.{js,css,html,svg,png,ico,json}',
+          '**/*.{js,css,html,svg,png,ico,json,webmanifest,woff,woff2,ttf,otf,jpg,jpeg,webp,avif,gif}',
         ],
 
         maximumFileSizeToCacheInBytes:
